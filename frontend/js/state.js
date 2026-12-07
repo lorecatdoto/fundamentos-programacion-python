@@ -1,36 +1,29 @@
-const STORAGE_KEY = "fundamentos-progreso-v1";
+import { getProgress, markCompleted, unmarkCompleted } from "./api.js";
 
-let completedLessons = loadCompleted();
+let completedIds = [];
 let selectedLanguage = 0;
 
-function loadCompleted() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-    return Array.isArray(saved) ? saved : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveCompleted() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(completedLessons));
-  } catch {}
+export async function loadProgress() {
+  completedIds = await getProgress();
 }
 
 export function isCompleted(index) {
-  return completedLessons.includes(index);
+  return completedIds.includes(index + 1);
 }
 
 export function getCompletedCount() {
-  return completedLessons.length;
+  return completedIds.length;
 }
 
-export function toggleCompleted(index) {
-  completedLessons = isCompleted(index)
-    ? completedLessons.filter((item) => item !== index)
-    : [...completedLessons, index];
-  saveCompleted();
+export async function toggleCompleted(index) {
+  const lessonId = index + 1;
+  if (isCompleted(index)) {
+    await unmarkCompleted(lessonId);
+    completedIds = completedIds.filter((id) => id !== lessonId);
+  } else {
+    await markCompleted(lessonId);
+    completedIds = [...completedIds, lessonId];
+  }
 }
 
 export function getLanguage() {

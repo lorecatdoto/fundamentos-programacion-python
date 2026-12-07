@@ -1,14 +1,17 @@
-import { lessons } from "./data/lessons.js";
+import { getLessons } from "./api.js";
 import {
   isCompleted,
   getCompletedCount,
   toggleCompleted,
   getLanguage,
   setLanguage,
+  loadProgress,
 } from "./state.js";
 
 const root = document.getElementById("content");
 const nav = document.getElementById("nav");
+
+let lessons = [];
 
 function escapeHtml(text) {
   return text.replace(
@@ -80,10 +83,15 @@ function render() {
       };
     });
 
-    document.getElementById("done").onclick = () => {
-      toggleCompleted(lessonIndex);
-      render();
-    };
+  document.getElementById("done").onclick = async () => {
+  try {
+    await toggleCompleted(lessonIndex);
+    render();
+  } catch (error) {
+    console.error(error);
+    alert("No se pudo guardar el progreso. ¿Está corriendo la API?");
+  }
+  };
     document.getElementById("back").onclick = () =>
       (location.hash =
         lessonIndex === 0 ? "inicio" : `leccion-${lessonIndex - 1}`);
@@ -109,4 +117,16 @@ window.addEventListener("hashchange", () => {
   window.scrollTo(0, 0);
 });
 
-render();
+async function init() {
+  try {
+    lessons = await getLessons();
+    await loadProgress();
+    render();
+  } catch (error) {
+    console.error(error);
+    root.innerHTML =
+      '<p class="empty">No se pudo conectar con el servidor. Verifica que la API esté corriendo en el puerto 8000.</p>';
+  }
+}
+
+init();
